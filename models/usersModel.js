@@ -1,4 +1,5 @@
 import mongoose from "mongoose";
+import { ROLES } from "../utils/rbac.js";
 
 const UsersSchema = new mongoose.Schema(
   {
@@ -18,6 +19,8 @@ const UsersSchema = new mongoose.Schema(
     userRole: {
       type: String,
       required: true,
+      enum: Object.values(ROLES),
+      default: ROLES.USER,
     },
   },
   { timestamps: true },

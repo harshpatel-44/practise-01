@@ -1,74 +1,97 @@
 import Users from "../models/usersModel.js";
 import bcrypt from "bcrypt";
 import { generateToken } from "../Sevices/authServices.js";
+import { ROLES } from "../utils/rbac.js";
 
 export const handleSignUp = async (req, res) => {
-  const { userName, email, password, userRole } = req?.body;
+  try {
+    const { userName, email, password, userRole } = req?.body || {};
 
-  if (!email?.trim() || !password?.trim() || !userName?.trim()) {
-    return res
-      .status(400)
-      .status(
-        (!email?.trim() ? "Email " : "") +
-          (!password?.trim() ? "Password " : "") +
-          (!userName?.trim() ? "User Name " : "") +
-          "Fields are not valid.",
-      );
+    if (!email?.trim() || !password?.trim() || !userName?.trim()) {
+      return res.status(400).json({ 
+        error: "UserName, Email, and Password fields are required and must not be empty.", 
+      });
+    }
+
+    const existingUser = await Users.findOne({ email });
+    if (existingUser) {
+      return res.status(409).json({ error: "User with this email already exists" });
+    }
+
+    const hashedPassword = await bcrypt.hash(password, 10);
+    const newUser = {
+      email,
+      userName,
+      password: hashedPassword,
+      userRole: [ROLES.ADMIN, ROLES.USER]?.includes(userRole) ? userRole : ROLES.USER,
+    };
+
+    const updatedUserData = await Users.create(newUser);
+    if (!updatedUserData) {
+      return res.status(500).json({ error: "Something went wrong during user creation" });
+    }
+
+    const { password: _, ...userWithoutPassword } = updatedUserData.toObject();
+    
+    return res.status(201).json(userWithoutPassword);
+  } catch (error) {
+    console.error("Error signing up:", error);
+    return res.status(500).json({ error: "Server error" });
   }
-  const hashedPassword = await bcrypt.hash(password, 10);
-  const newUser = {
-    email,
-    userName,
-    password: hashedPassword,
-    userRole: ["ADMIN", "USER"]?.includes(userRole) ? userRole : "USER",
-  };
-  const updatedUserData = await Users.create(newUser);
-  if (!updatedUserData) res.end("Something went wrong");
-
-  return res.status(201).json(updatedUserData);
 };
 
 export const handleLogin = async (req, res) => {
-  const { email, password } = req?.body;
-  if (!email?.trim() || !password?.trim()) {
-    return res
-      .status(400)
-      .status(
-        (!email?.trim() ? "Email " : "") +
-          (!password?.trim() ? "Password " : "") +
-          "Fields are empty",
-      );
+  try {
+    const { email, password } = req?.body || {};
+    
+    if (!email?.trim() || !password?.trim()) {
+      return res.status(400).json({ error: "Email and Password fields cannot be empty" });
+    }
+
+    const userData = await Users.findOne({ email });
+
+    if (!userData || !userData.email) {
+      return res.status(404).json({ error: "User not found" });
+    }
+
+    const isPassMatch = await bcrypt.compare(password, userData.password);
+
+    if (!isPassMatch) {
+      return res.status(401).json({ error: "Invalid credentials" });
+    }
+
+    const userJwtToken = generateToken({
+      id: userData._id,
+      email: userData.email,
+      userRole: userData.userRole,
+    });
+
+    return res.json({
+      email: userData.email,
+      accessToken: userJwtToken,
+      userName: userData.userName,
+      id: userData._id,
+      userRole: userData.userRole,
+    });
+  } catch (error) {
+    console.error("Error logging in:", error);
+    return res.status(500).json({ error: "Server error" });
   }
-
-  const userData = await Users.findOne({
-    email,
-  });
-
-  if (!userData?.email) return res.status(404).send("User Not found");
-
-  const isPassMatch = await bcrypt.compare(password, userData?.password);
-
-  if (!isPassMatch) return res.status(400).end("Password is wrong.");
-
-  const userJwtToken = generateToken({
-    id: userData?._id,
-    email: userData?.email,
-    userRole: userData?.userRole,
-  });
-
-  return res.json({
-    email: userData.email,
-    accessToken: userJwtToken,
-    userName: userData.userName,
-    id: userData._id,
-    userRole: userData.userRole,
-  });
 };
 
 export const handleGetUserData = async (req, res) => {
-  const userDetails = await Users.findOne({ email: req?.userData?.email });
+  try {
+    const userDetails = await Users.findOne({ email: req?.userData?.email });
 
-  if (!userDetails) return res.status(404).end("User has been removed");
+    if (!userDetails) {
+      return res.status(404).json({ error: "User not found or has been removed" });
+    }
 
-  return res.json(userDetails);
+    const { password: _, ...userWithoutPassword } = userDetails.toObject();
+
+    return res.json(userWithoutPassword);
+  } catch (error) {
+    console.error("Error fetching user data:", error);
+    return res.status(500).json({ error: "Server error" });
+  }
 };

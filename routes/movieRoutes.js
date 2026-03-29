@@ -11,12 +11,12 @@ const moviesRouter = express.Router();
 
 moviesRouter.get("/", handleGetAllMovies);
 
+moviesRouter.post("/create", handleCreateMovie);
+
 moviesRouter
   .route("/:id")
   .get(handleGetMovie)
   .put(handleUpdateMovie)
   .delete(handleDeleteMovies);
-
-moviesRouter.post("/create", handleCreateMovie);
 
 export default moviesRouter;

@@ -1,15 +1,27 @@
 import { verifyToken } from "../Sevices/authServices.js";
 
 const authMiddleware = (req, res, next) => {
-  const token = req?.headers?.["authorization"]?.split("Bearer ")?.[1];
-  if (!token) return res.status(401).end("Token is not provided");
+  try {
+    const authHeader = req?.headers?.["authorization"];
+    const token = authHeader?.split("Bearer ")?.[1];
 
-  const verifiedUserData = verifyToken(token);
+    if (!token) {
+      return res.status(401).json({ error: "Token is not provided" });
+    }
 
-  if (!verifiedUserData) return res.status(401).end("Unauthorized access");
-  req.userData = verifiedUserData;
-  console.log(verifiedUserData);
-  next();
+    const verifiedUserData = verifyToken(token);
+
+    if (!verifiedUserData) {
+      return res.status(401).json({ error: "Unauthorized access" });
+    }
+    
+    req.userData = verifiedUserData;
+    next();
+  } catch (error) {
+    console.error("Auth middleware error:", error);
+    // Specifically handle jwt expires or other common verify errors if verify throwing
+    return res.status(401).json({ error: "Invalid or expired token" });
+  }
 };
 
 export default authMiddleware;
