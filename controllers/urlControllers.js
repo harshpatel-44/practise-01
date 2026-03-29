@@ -18,7 +18,7 @@ export const handleGenerateShortUrl = async (req, res) => {
       redirectURL: url,
       visitHistory: [],
       createdBy: userId,
-    });
+    }).populate("createdBy");
 
     return res.status(201).json({ id: shortId, url: newUrl });
   } catch (error) {
@@ -31,7 +31,7 @@ export const handleGetAllUrls = async (req, res) => {
   try {
     const findObj = getScopedQuery(req.userData);
 
-    const allUrls = await URLSData.find(findObj);
+    const allUrls = await URLSData.find(findObj).populate("createdBy");
     return res.json(allUrls);
   } catch (error) {
     console.error("Error fetching URLs:", error);
@@ -51,7 +51,7 @@ export const handleGetURL = async (req, res) => {
       { shortId },
       { $push: { visitHistory: { timeStamp: Date.now() } } },
       { new: true },
-    );
+    ).populate("createdBy");
 
     if (!updatedData) {
       return res.status(404).json({ error: "URL not found" });
@@ -74,7 +74,7 @@ export const handleGetURLAnalytics = async (req, res) => {
 
     const findObj = getScopedQuery(req.userData, { shortId });
 
-    const shortIdData = await URLSData.findOne(findObj);
+    const shortIdData = await URLSData.findOne(findObj).populate("createdBy");
 
     if (!shortIdData) {
       return res.status(404).json({ error: "URL not found or unauthorized to view analytics" });

@@ -1,4 +1,5 @@
 import express from "express";
+import rateLimit from "express-rate-limit";
 import {
   handleGetUserData,
   handleLogin,
@@ -9,9 +10,21 @@ import uploadFile from "../middlewares/uploadMiddleware.js";
 
 const authRouter = express.Router();
 
-authRouter.post("/signup", uploadFile.single("profileImage"), handleSignUp);
+const authLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: Number(process.env.AUTH_RATE_LIMIT_MAX) || 50,
+  standardHeaders: true,
+  legacyHeaders: false,
+});
 
-authRouter.post("/login", handleLogin);
+authRouter.post(
+  "/signup",
+  authLimiter,
+  uploadFile.single("profileImage"),
+  handleSignUp,
+);
+
+authRouter.post("/login", authLimiter, handleLogin);
 
 authRouter.get("/user", authMiddleware, handleGetUserData);
 

@@ -1,4 +1,4 @@
-import mongoose from "mongoose";
+import mongoose, { Schema } from "mongoose";
 
 const MovieSchema = new mongoose.Schema(
   {
@@ -6,7 +6,11 @@ const MovieSchema = new mongoose.Schema(
     genres: { type: String, required: false },
     release_date: { type: Date, required: true },
     rating: { type: Number, required: true },
-    createdBy: { type: String, required: true },
+    createdBy: {
+      type: Schema.Types.ObjectId,
+      ref: "users",
+      required: true,
+    },
     moviePoster: {
       type: String,
     },

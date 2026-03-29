@@ -39,7 +39,7 @@ const rest = new REST().setToken(DISCORD_TOKEN);
     console.error(error);
   }
 })();
-console.log(DISCORD_CLIENT_ID);
+
 discordClient.on(Events.InteractionCreate, async (interaction) => {
   if (!interaction.isChatInputCommand()) return;
   const command = interaction.client.commands.get(interaction.commandName);

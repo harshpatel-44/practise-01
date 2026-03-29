@@ -1,12 +1,12 @@
 import jwt from "jsonwebtoken";
-const jwtSecretKey = "itsasecret@123";
+
+const jwtSecretKey = process.env.JWT_SECRET;
+const expiresIn = process.env.JWT_EXPIRES_IN || "7d";
 
 export const generateToken = ({ id, email, userRole }) => {
-  const token = jwt.sign({ id, email, userRole }, jwtSecretKey);
-  return token;
+  return jwt.sign({ id, email, userRole }, jwtSecretKey, { expiresIn });
 };
 
 export const verifyToken = (token) => {
-  const verifiedUserData = jwt.verify(token, jwtSecretKey);
-  return verifiedUserData;
+  return jwt.verify(token, jwtSecretKey);
 };

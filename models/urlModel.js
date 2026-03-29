@@ -1,4 +1,4 @@
-import mongoose from "mongoose";
+import mongoose, { Schema } from "mongoose";
 
 const URLSchema = new mongoose.Schema(
   {
@@ -12,7 +12,8 @@ const URLSchema = new mongoose.Schema(
       required: true,
     },
     createdBy: {
-      type: String,
+      type: Schema.Types.ObjectId,
+      ref:"users",
       required: true,
     },
     visitHistory: [

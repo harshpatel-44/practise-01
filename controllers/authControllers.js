@@ -1,12 +1,14 @@
 import Users from "../models/usersModel.js";
 import bcrypt from "bcrypt";
 import { generateToken } from "../Sevices/authServices.js";
+import { publicAssetUrl } from "../utils/publicAssetUrl.js";
 import { ROLES } from "../utils/rbac.js";
+const bcryptRounds = Number(process.env.BCRYPT_ROUNDS) || 12;
 
 export const handleSignUp = async (req, res) => {
   try {
-    const { userName, email, password, userRole } = req?.body || {};
-    const { path } = req?.file || {};
+    const { userName, email, password } = req?.body || {};
+    const { filename } = req?.file || {};
     
     if (!email?.trim() || !password?.trim() || !userName?.trim()) {
       return res.status(400).json({
@@ -22,15 +24,14 @@ export const handleSignUp = async (req, res) => {
         .json({ error: "User with this email already exists" });
     }
 
-    const hashedPassword = await bcrypt.hash(password, 10);
+    const hashedPassword = await bcrypt.hash(password, bcryptRounds);
     const newUser = {
       email,
       userName,
       password: hashedPassword,
-      profileImage: path || "",
-      userRole: [ROLES.ADMIN, ROLES.USER]?.includes(userRole)
-        ? userRole
-        : ROLES.USER,
+      profileImage: filename ? `uploads/${filename}` : "",
+      // Never allow self-signup as ADMIN (prevents privilege escalation).
+      userRole: ROLES.USER,
     };
 
     const updatedUserData = await Users.create(newUser);
@@ -44,9 +45,11 @@ export const handleSignUp = async (req, res) => {
 
     return res.status(201).json({
       ...userWithoutPassword,
-      profileImage: userWithoutPassword?.profileImage
-        ? req.headers.host + "/" + userWithoutPassword?.profileImage
-        : "",
+      profileImage: userWithoutPassword?.profileImage || "",
+      profileImageUrl: publicAssetUrl(
+        req,
+        userWithoutPassword?.profileImage,
+      ),
     });
   } catch (error) {
     console.error("Error signing up:", error);
@@ -88,9 +91,8 @@ export const handleLogin = async (req, res) => {
       userName: userData.userName,
       id: userData._id,
       userRole: userData.userRole,
-      profileImage: userData?.profileImage
-        ? req.headers.host + "/" + userData?.profileImage
-        : "",
+      profileImage: userData?.profileImage || "",
+      profileImageUrl: publicAssetUrl(req, userData?.profileImage),
     });
   } catch (error) {
     console.error("Error logging in:", error);
@@ -112,9 +114,11 @@ export const handleGetUserData = async (req, res) => {
 
     return res.json({
       ...userWithoutPassword,
-      profileImage: userWithoutPassword?.profileImage
-        ? req.headers.host + "/" + userWithoutPassword?.profileImage
-        : "",
+      profileImage: userWithoutPassword?.profileImage || "",
+      profileImageUrl: publicAssetUrl(
+        req,
+        userWithoutPassword?.profileImage,
+      ),
     });
   } catch (error) {
     console.error("Error fetching user data:", error);

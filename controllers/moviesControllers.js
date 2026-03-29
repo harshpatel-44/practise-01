@@ -1,21 +1,39 @@
 import mongoose from "mongoose";
 import Movies from "../models/moviesModel.js";
+import { publicAssetUrl } from "../utils/publicAssetUrl.js";
 import { getScopedQuery } from "../utils/rbac.js";
+
+function withPosterUrls(req, movieObj) {
+  const poster = movieObj.moviePoster || "";
+  let createdBy = movieObj.createdBy;
+  if (
+    createdBy &&
+    typeof createdBy === "object" &&
+    Object.prototype.hasOwnProperty.call(createdBy, "profileImage")
+  ) {
+    const rel = createdBy.profileImage || "";
+    createdBy = {
+      ...createdBy,
+      profileImage: rel,
+      profileImageUrl: publicAssetUrl(req, rel),
+    };
+  }
+  return {
+    ...movieObj,
+    createdBy,
+    moviePoster: poster,
+    moviePosterUrl: publicAssetUrl(req, poster),
+  };
+}
 
 export const handleGetAllMovies = async (req, res) => {
   try {
     const findObj = getScopedQuery(req.userData);
     
-    const allMovies = await Movies.find(findObj);
-    const moviesWithPoster = allMovies.map((movie) => {
-      const movieObj = movie.toObject();
-      return {
-        ...movieObj,
-        moviePoster: movieObj.moviePoster
-          ? req.headers.host + "/" + movieObj.moviePoster
-          : "",
-      };
-    });
+    const allMovies = await Movies.find(findObj).populate("createdBy");
+    const moviesWithPoster = allMovies.map((movie) =>
+      withPosterUrls(req, movie.toObject()),
+    );
     return res.json(moviesWithPoster);
   } catch (error) {
     console.error("Error fetching movies:", error);
@@ -31,18 +49,13 @@ export const handleGetMovie = async (req, res) => {
 
     const findObj = getScopedQuery(req.userData, { _id: req.params.id });
     
-    const selectedMovie = await Movies.findOne(findObj);
+    const selectedMovie = await Movies.findOne(findObj).populate("createdBy");
 
     if (!selectedMovie) {
       return res.status(404).json({ error: "Movie not found or unauthorized" });
     }
 
-    const movieWithPoster = selectedMovie.toObject();
-    movieWithPoster.moviePoster = movieWithPoster.moviePoster
-      ? req.headers.host + "/" + movieWithPoster.moviePoster
-      : "";
-
-    return res.json(movieWithPoster);
+    return res.json(withPosterUrls(req, selectedMovie.toObject()));
   } catch (error) {
     console.error("Error fetching movie:", error);
     return res.status(500).json({ error: "Server error" });
@@ -56,18 +69,18 @@ export const handleUpdateMovie = async (req, res) => {
     }
     
     const newMovie = req?.body || {};
-    const { path } = req?.file || {};
+    const { filename } = req?.file || {};
     const findObj = getScopedQuery(req.userData, { _id: req.params.id });
 
-    if (path) {
-      newMovie.moviePoster = path;
+    if (filename) {
+      newMovie.moviePoster = `uploads/${filename}`;
     }
 
     const updatedMovie = await Movies.findOneAndUpdate(
       findObj,
       { ...newMovie },
       { new: true, runValidators: true }
-    );
+    ).populate("createdBy");
 
     if (!updatedMovie) {
       return res
@@ -75,12 +88,7 @@ export const handleUpdateMovie = async (req, res) => {
         .json({ error: "Movie not found or unauthorized to update" });
     }
 
-    const movieWithPoster = updatedMovie.toObject();
-    movieWithPoster.moviePoster = movieWithPoster.moviePoster
-      ? req.headers.host + "/" + movieWithPoster.moviePoster
-      : "";
-
-    return res.json(movieWithPoster);
+    return res.json(withPosterUrls(req, updatedMovie.toObject()));
   } catch (error) {
     console.error("Error updating movie:", error);
     return res.status(500).json({ error: "Server error" });
@@ -112,20 +120,17 @@ export const handleCreateMovie = async (req, res) => {
   try {
     const newMovie = req?.body || {};
     const { id: userId } = req?.userData || {};
-    const { path } = req?.file || {};
+    const { filename } = req?.file || {};
 
     const newMovieData = await Movies.create({
       ...newMovie,
       createdBy: userId,
-      moviePoster: path || "",
-    });
+      moviePoster: filename ? `uploads/${filename}` : "",
+    }).populate("createdBy");
 
-    const movieWithPoster = newMovieData.toObject();
-    movieWithPoster.moviePoster = movieWithPoster.moviePoster
-      ? req.headers.host + "/" + movieWithPoster.moviePoster
-      : "";
-
-    return res.status(201).json(movieWithPoster);
+    return res
+      .status(201)
+      .json(withPosterUrls(req, newMovieData.toObject()));
   } catch (error) {
     console.error("Error creating movie:", error);
     return res.status(500).json({ error: "Server error" });
