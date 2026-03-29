@@ -8,6 +8,9 @@ const UsersSchema = new mongoose.Schema(
       unique: true,
       required: true,
     },
+    profileImage: {
+      type: String,
+    },
     userName: {
       type: String,
       required: true,

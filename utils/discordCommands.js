@@ -6,7 +6,6 @@ const discordCommands = [
       .setName("ping")
       .setDescription("Replies with Pong!"),
     async execute(interaction) {
-      console.log("first");
       await interaction.reply("Pong!");
     },
   },
@@ -16,10 +15,8 @@ const discordCommands = [
       .setName("create-short-link")
       .setDescription("URL Shortner"),
     async execute(interaction) {
-      console.log("first", interaction, typeof interaction);
-      const response = JSON.stringify(interaction);
-      console.log(typeof response, response);
-      await interaction.reply("Hello");
+      //Will create
+      await interaction.reply("Will be available soon");
     },
   },
 ];

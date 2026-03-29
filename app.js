@@ -1,3 +1,4 @@
+import "dotenv/config";
 import express from "express";
 // import discordInititate from "./connections/discordConnection.js";
 import mongooseConnection from "./connections/mongooseConnection.js";
@@ -15,6 +16,7 @@ app.use(express.json());
 app.use(express.urlencoded({ extended: false }));
 
 app.use("/auth", authRouter);
+app.use("/uploads", express.static("uploads"));
 
 app.use("/movies", authMiddleware, moviesRouter);
 app.use("/urls", authMiddleware, urlRouter);

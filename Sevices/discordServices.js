@@ -16,8 +16,6 @@ discordClient.once(Events.ClientReady, (message) => {
 });
 
 discordClient.on(Events.MessageCreate, (message) => {
-  console.log(`Ready! Logged`);
-  console.log(message.content);
   if (!message.author.bot) {
     message.reply("I'm Node Bot");
   }

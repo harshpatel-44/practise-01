@@ -8,11 +8,12 @@
   "main": "app.js",
   "scripts": {
     "test": "echo \"Error: no test specified\" && exit 1",
-    "start": "nodemon --inspect app.js"
+    "start": "set NODE_ENV=dev && nodemon --inspect app.js"
   },
   "dependencies": {
     "bcrypt": "^6.0.0",
     "discord.js": "^14.25.1",
+    "dotenv": "^17.3.1",
     "express": "^5.2.1",
     "jsonwebtoken": "^9.0.3",
     "mongoose": "^9.3.3",

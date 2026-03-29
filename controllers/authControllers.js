@@ -6,16 +6,20 @@ import { ROLES } from "../utils/rbac.js";
 export const handleSignUp = async (req, res) => {
   try {
     const { userName, email, password, userRole } = req?.body || {};
-
+    const { path } = req?.file || {};
+    
     if (!email?.trim() || !password?.trim() || !userName?.trim()) {
-      return res.status(400).json({ 
-        error: "UserName, Email, and Password fields are required and must not be empty.", 
+      return res.status(400).json({
+        error:
+          "UserName, Email, and Password fields are required and must not be empty.",
       });
     }
 
     const existingUser = await Users.findOne({ email });
     if (existingUser) {
-      return res.status(409).json({ error: "User with this email already exists" });
+      return res
+        .status(409)
+        .json({ error: "User with this email already exists" });
     }
 
     const hashedPassword = await bcrypt.hash(password, 10);
@@ -23,17 +27,27 @@ export const handleSignUp = async (req, res) => {
       email,
       userName,
       password: hashedPassword,
-      userRole: [ROLES.ADMIN, ROLES.USER]?.includes(userRole) ? userRole : ROLES.USER,
+      profileImage: path || "",
+      userRole: [ROLES.ADMIN, ROLES.USER]?.includes(userRole)
+        ? userRole
+        : ROLES.USER,
     };
 
     const updatedUserData = await Users.create(newUser);
     if (!updatedUserData) {
-      return res.status(500).json({ error: "Something went wrong during user creation" });
+      return res
+        .status(500)
+        .json({ error: "Something went wrong during user creation" });
     }
 
     const { password: _, ...userWithoutPassword } = updatedUserData.toObject();
-    
-    return res.status(201).json(userWithoutPassword);
+
+    return res.status(201).json({
+      ...userWithoutPassword,
+      profileImage: userWithoutPassword?.profileImage
+        ? req.headers.host + "/" + userWithoutPassword?.profileImage
+        : "",
+    });
   } catch (error) {
     console.error("Error signing up:", error);
     return res.status(500).json({ error: "Server error" });
@@ -43,9 +57,11 @@ export const handleSignUp = async (req, res) => {
 export const handleLogin = async (req, res) => {
   try {
     const { email, password } = req?.body || {};
-    
+
     if (!email?.trim() || !password?.trim()) {
-      return res.status(400).json({ error: "Email and Password fields cannot be empty" });
+      return res
+        .status(400)
+        .json({ error: "Email and Password fields cannot be empty" });
     }
 
     const userData = await Users.findOne({ email });
@@ -72,6 +88,9 @@ export const handleLogin = async (req, res) => {
       userName: userData.userName,
       id: userData._id,
       userRole: userData.userRole,
+      profileImage: userData?.profileImage
+        ? req.headers.host + "/" + userData?.profileImage
+        : "",
     });
   } catch (error) {
     console.error("Error logging in:", error);
@@ -84,12 +103,19 @@ export const handleGetUserData = async (req, res) => {
     const userDetails = await Users.findOne({ email: req?.userData?.email });
 
     if (!userDetails) {
-      return res.status(404).json({ error: "User not found or has been removed" });
+      return res
+        .status(404)
+        .json({ error: "User not found or has been removed" });
     }
 
     const { password: _, ...userWithoutPassword } = userDetails.toObject();
 
-    return res.json(userWithoutPassword);
+    return res.json({
+      ...userWithoutPassword,
+      profileImage: userWithoutPassword?.profileImage
+        ? req.headers.host + "/" + userWithoutPassword?.profileImage
+        : "",
+    });
   } catch (error) {
     console.error("Error fetching user data:", error);
     return res.status(500).json({ error: "Server error" });
