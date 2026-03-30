@@ -126,7 +126,8 @@ export const handleCreateMovie = async (req, res) => {
       ...newMovie,
       createdBy: userId,
       moviePoster: filename ? `uploads/${filename}` : "",
-    }).populate("createdBy");
+    });
+    await newMovieData.populate("createdBy");
 
     return res
       .status(201)
