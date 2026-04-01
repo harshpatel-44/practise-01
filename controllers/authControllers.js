@@ -3,7 +3,7 @@ import bcrypt from "bcrypt";
 import { generateToken } from "../Sevices/authServices.js";
 import { publicAssetUrl } from "../utils/publicAssetUrl.js";
 import { ROLES } from "../utils/rbac.js";
-const bcryptRounds = Number(process.env.BCRYPT_ROUNDS) || 12;
+const bcryptRounds = 12;
 
 export const handleSignUp = async (req, res) => {
   try {

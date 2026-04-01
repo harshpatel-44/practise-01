@@ -1,6 +1,5 @@
 // import cluster from "cluster";
 // import os from "os";
-// import process from "process";
 
 // const totalCpus = os.availableParallelism();
 
@@ -30,5 +29,6 @@
 
 
 import appInitiate from "./app.js";
+import process from "process";
 
 await appInitiate(process);

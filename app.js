@@ -23,11 +23,11 @@ const appInitiate = async (process) => {
   app.use(express.urlencoded({ extended: false }));
 
   // socketConnection(server, app)
-  // app.get("/", (req, res) => {
-  //   return res.json({
-  //     server: `Server is running on the ${process.pid}`,
-  //   });
-  // });
+  app.get("/", (req, res) => {
+    return res.json({
+      server: `Server is running on the ${process.pid}`,
+    });
+  });
   app.use("/auth", authRouter);
   app.use("/uploads", express.static(UPLOADS_DIR));
   app.use("/movies", authMiddleware, moviesRouter);
